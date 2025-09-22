@@ -1,3 +1,11 @@
+declare global {
+    namespace Express {
+        export interface Request {
+            userId?: string
+        }
+    }
+}
+
 import express from "express";
 import z from "zod";
 import { Content, User } from "./db.js";
@@ -84,8 +92,6 @@ app.post("/api/v1/user/signin", async (req, res) => {
 app.post("/api/v1/content", authProtect, async (req, res) => {
     try {
         const { title, link } = req.body;
-        // @ts-ignore
-        console.log(req.user);
         
         if(!title || !link) return res.status(400).json({
             success: false,
@@ -93,13 +99,11 @@ app.post("/api/v1/content", authProtect, async (req, res) => {
         })
 
 
-
         const content = await Content.create({
             title,
             link,
             tags:[],
-            // @ts-ignore
-            userId: req.user
+            userId: req.userId 
         })
 
         if(!content) return res.status(400).json({
@@ -122,8 +126,7 @@ app.post("/api/v1/content", authProtect, async (req, res) => {
 
 app.get("/api/v1/content", authProtect, async (req, res) => {
     try {
-        // @ts-ignore
-        const  userId  = req.user;
+        const  userId  = req.userId;
         
 
         const contents = await Content.find({userId}).populate("userId", "username");
@@ -153,8 +156,7 @@ app.delete("/api/v1/delete/content", authProtect, async (req, res) => {
             success: false,
             message: "please provide content id to delete contents."
         })
-        // @ts-ignore
-        const userId = req.user;
+        const userId = req.userId;
 
         const deletedContent = await Content.deleteMany({
             _id: contentId,
