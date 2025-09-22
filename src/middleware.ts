@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import jwt, {JwtPayload} from "jsonwebtoken";
 const JWT_SECRET_KEY = "!122122";
 
 export const authProtect = async (req: Request, res: Response, next: NextFunction) => {
@@ -13,8 +13,14 @@ export const authProtect = async (req: Request, res: Response, next: NextFunctio
             message: "failed to verify jwt token"
        })
 
-    //    @ts-ignore
-      req.user = decoded.userId;
+       if(decoded === "string") {
+                res.status(403).json({
+                message: "You are not logged in"
+            })
+            return
+       }
+
+      req.userId = (decoded as JwtPayload).userId;
       next();
 
     } catch (error) {
