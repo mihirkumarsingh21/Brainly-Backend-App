@@ -42,3 +42,19 @@ const contentSchema = new mongoose.Schema({
 
 
 export const Content = mongoose.model("Content", contentSchema);
+
+export const linkSchema = new mongoose.Schema({
+    hash: {
+        type: String,
+        required: true,
+        unique: true
+    },
+
+    userId: {
+        type: mongoose.Types.ObjectId,
+        ref: "User",
+        unique: true,
+    }
+}, {timestamps: true})
+
+export const Link = mongoose.model("Link", linkSchema);
