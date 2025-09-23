@@ -8,10 +8,11 @@ declare global {
 
 import express from "express";
 import z from "zod";
-import { Content, User } from "./db.js";
+import { Content, Link, User } from "./db.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { authProtect } from "./middleware.js";
+import { random } from "./utils.js";
 
 const app = express();
 const port = 3000;
@@ -181,6 +182,85 @@ app.delete("/api/v1/delete/content", authProtect, async (req, res) => {
         })
     }
 })
+
+app.post("/api/v1/share-link", authProtect, async (req, res) => {
+    try {
+        const { share } = req.body;
+        
+        if(!share) {
+            await Link.deleteOne({userId: req.userId});
+            return res.status(200).json({
+                success: true,
+                message: "Link removed."
+            })
+        } 
+
+        const isUserAlreadyAddedLink = await Link.findOne({ userId: req.userId });
+        if(isUserAlreadyAddedLink) {
+            return res.status(200).json({
+                success: true,
+                radomSting: isUserAlreadyAddedLink.hash
+        }) 
+    }
+        
+        const content = await Content.findOne({userId: req.userId});
+        if(!content) return res.status(404).json({
+            success: false,
+            message: "content not found : user must be add a content"
+        })
+
+        const link = await Link.create({
+            hash: random(10),
+            userId: req.userId
+        })
+
+        if(!link) res.status(400).json({
+            success: false,
+            message: "failed to add link."
+        })
+
+
+        res.status(200).json({
+            success: true,
+            link: `${content.link}/${link.hash}`
+        })
+
+    } catch (error) {
+       res.status(500).json({
+            success: false,
+            message: `server error something went wrong : ${error}`
+       }) 
+    }
+})
+
+app.get("/api/v1/share/:sharelink", async (req, res) => {
+    try {
+        const { sharelink } = req.params;
+        const link = await Link.findOne({hash: sharelink});
+        if(!link) return res.status(404).json({
+            success: false,
+            message: "please use a valid link."
+        })
+
+        const content = await Content.find({userId: link.userId});
+        if(!content) return res.status(404).json({
+            success: false,
+            message: "content not found maybe user does not added any content yet, please add a content"
+        })
+
+        res.status(200).json({
+            success: true,
+            userContents: content
+        })
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: `server error something went wrong: ${error}`
+        })
+    }
+})
+
 
 
 
